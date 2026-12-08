@@ -1,0 +1,65 @@
+{
+  "cloud_screening": {
+    "current_cloud_pct": 1.163908,
+    "older_cloud_pct": 16.451333,
+    "filter_threshold_pct": 30,
+    "note": "STAC eo:cloud_cover filter already applied when selecting scenes"
+  },
+  "vegetation_fraction_pct": {
+    "current_2026_11_20": 67.78,
+    "older_2026_10_04": 17.34,
+    "delta_pp": 50.44,
+    "rule": "NDVI >= 0.35"
+  },
+  "impervious_fraction_pct": {
+    "current": 5.25,
+    "older": 40.12,
+    "delta_pp": -34.87,
+    "rule": "NDBI >= 0.05 (roof/impervious proxy)"
+  },
+  "illumination_check": {
+    "mean_brightness_current": 1870.6,
+    "mean_brightness_older": 2066.8,
+    "brightness_ratio_cur_over_old": 0.905,
+    "shadow_fraction_pct_current": 15.02,
+    "shadow_fraction_pct_older": 15.02,
+    "ok_for_compare": true,
+    "note": "If ratio far from 1, interpret change maps cautiously"
+  },
+  "change_detection": {
+    "ndvi_diff_mean": 0.125,
+    "ndbi_diff_mean": -0.113,
+    "dates": [
+      "2026-10-04",
+      "2026-11-20"
+    ]
+  },
+  "future_needs_other_imagery": [
+    {
+      "name": "Object detection (buildings/vehicles)",
+      "needs": "0.5\u20133 m imagery"
+    },
+    {
+      "name": "DSM / height",
+      "needs": "stereo or LiDAR"
+    },
+    {
+      "name": "Thermal comfort / LST",
+      "needs": "Landsat TIR"
+    },
+    {
+      "name": "Detailed land-cover ML",
+      "needs": "labels + optional higher res"
+    }
+  ],
+  "landcover_sketch": {
+    "classes": [
+      "dense_veg",
+      "grass_sparse",
+      "impervious",
+      "bare_bright",
+      "dark_shadow"
+    ],
+    "note": "Rule-based sketch from NDVI/NDBI/brightness \u2014 not a trained classifier"
+  }
+}

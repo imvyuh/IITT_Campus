@@ -1,23 +1,21 @@
-# IITT_Campus
+﻿# IITT Campus Watch
 
-Superpixel segmentation analysis for the IITT campus AOI.
+Lightweight campus view from Sentinel-2: plants, roofs & roads, change.
 
-## Pipeline
+**Live:** https://imvyuh.github.io/IITT_Campus/
 
-1. Shapefile → GeoJSON (`shp_to_geojson.py`)
-2. Latest Sentinel-2 via STAC (`sentinel_stac_latest.py`)
-3. SLIC segmentation (`slic_segmentation.py`)
+## What you see
+- Plant cover and roofs/roads scores
+- Before vs now photos
+- Click patches for local scores
+- Built change / plant change maps
 
-## Dashboard
-
-GitHub Pages hosts the work summary:
-
-**https://imvyuh.github.io/IITT_Campus/**
-
-## Local run
-
+## Local scripts
 ```bash
 python shp_to_geojson.py
 python sentinel_stac_latest.py
 python slic_segmentation.py
+python add_ndvi.py
+python add_inreach_analysis.py
+python add_campus_monitoring.py
 ```

@@ -1,547 +1,686 @@
 <!DOCTYPE html>
-<html lang="en" data-color-mode="light" data-light-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>IITT Satellite Pipeline</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <title>IITT Campus Watch</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --canvas: #f6f8fa;
-      --border: #d0d7de;
-      --border-muted: #d8dee4;
-      --fg: #1f2328;
-      --fg-muted: #656d76;
-      --accent: #0969da;
-      --success: #1a7f37;
-      --danger: #cf222e;
-      --neutral: #6e7781;
-      --radius: 6px;
-      --max: 1012px;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg: #fff;
+      --soft: #f6f8fa;
+      --line: #d0d7de;
+      --ink: #1f2328;
+      --mute: #656d76;
+      --blue: #0969da;
+      --green: #1a7f37;
+      --warn: #9a6700;
+      --r: 6px;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: var(--font);
-      font-size: 14px;
-      line-height: 1.5;
-      color: var(--fg);
-      background: var(--canvas);
+      font: 12.5px/1.4 var(--sans);
+      color: var(--ink);
+      background: var(--soft);
     }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    img { max-width: 100%; display: block; }
-    code {
-      font-family: var(--mono);
-      font-size: 12px;
-      background: rgba(175, 184, 193, 0.2);
-      padding: 0.1em 0.4em;
-      border-radius: 6px;
-    }
-
-    .wrap {
-      width: min(100% - 32px, var(--max));
-      margin: 0 auto;
-    }
-
-    header.top {
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
       background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 0;
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 3px 8px;
     }
-    .top-row {
+    button:hover { background: var(--soft); }
+    button.on {
+      background: #ddf4ff;
+      border-color: #54aeff;
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .page {
+      width: min(100% - 20px, 980px);
+      margin: 10px auto 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    /* compact header */
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 8px 10px;
+    }
+    .brand { min-width: 180px; }
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .brand h1 span { color: var(--blue); font-weight: 500; }
+    .brand p {
+      margin: 1px 0 0;
+      color: var(--mute);
+      font-size: 11.5px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(72px, auto));
+      gap: 6px;
+    }
+    .m {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 5px 8px;
+      min-width: 78px;
+    }
+    .m b {
+      display: block;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .m i {
+      font-style: normal;
+      color: var(--mute);
+      font-size: 10.5px;
+    }
+
+    /* tiny process chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 9px;
+      color: var(--mute);
+      font-size: 11px;
+    }
+    .chip b { color: var(--ink); font-weight: 600; }
+
+    /* main: map + facts */
+    .main {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .card-h {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .repo {
-      display: flex;
-      align-items: baseline;
       gap: 6px;
-      font-size: 20px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+      background: var(--soft);
       font-weight: 600;
-    }
-    .repo .owner { color: var(--accent); font-weight: 400; }
-    .repo .slash { color: var(--fg-muted); font-weight: 400; }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 0 7px;
-      height: 20px;
-      border: 1px solid var(--border);
-      border-radius: 2em;
       font-size: 12px;
-      color: var(--fg-muted);
-      background: var(--bg);
     }
-    nav.tabs {
+    .layers {
       display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      border-bottom: 1px solid var(--border);
-      overflow-x: auto;
+      flex-wrap: wrap;
+      gap: 3px;
+      justify-content: flex-end;
     }
-    nav.tabs a {
-      color: var(--fg);
-      padding: 8px 12px;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      white-space: nowrap;
-      text-decoration: none;
-    }
-    nav.tabs a:hover { border-bottom-color: var(--border-muted); text-decoration: none; }
-    nav.tabs a.active {
-      font-weight: 600;
-      border-bottom-color: #fd8c73;
-    }
+    .layers button { font-size: 11px; padding: 2px 6px; }
 
-    main { padding: 24px 0 48px; }
-
-    .page-title {
-      font-size: 24px;
-      font-weight: 600;
-      margin: 0 0 4px;
-    }
-    .page-sub {
-      color: var(--fg-muted);
-      margin: 0 0 24px;
-    }
-
-    .box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      margin-bottom: 16px;
-    }
-    .box-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--canvas);
-      border-radius: var(--radius) var(--radius) 0 0;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .box-body { padding: 16px; }
-    .box-body p { margin: 0 0 12px; }
-    .box-body p:last-child { margin-bottom: 0; }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .stat {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-    }
-    .stat .label {
-      font-size: 12px;
-      color: var(--fg-muted);
-      margin-bottom: 4px;
-    }
-    .stat .value {
-      font-size: 20px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Process as simple numbered list / GitHub-like timeline */
-    .steps { list-style: none; margin: 0; padding: 0; }
-    .steps li {
-      display: grid;
-      grid-template-columns: 28px 1fr;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border-muted);
-    }
-    .steps li:last-child { border-bottom: 0; padding-bottom: 0; }
-    .steps li:first-child { padding-top: 0; }
-    .step-n {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
+    .map {
+      position: relative;
+      height: 340px;
+      background: #0d1117;
+      overflow: hidden;
       display: grid;
       place-items: center;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--fg-muted);
-      background: var(--canvas);
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
     }
-    .steps h3 {
-      margin: 0 0 4px;
-      font-size: 14px;
-      font-weight: 600;
+    .map.grab { cursor: grabbing; }
+    .stack {
+      position: relative;
+      line-height: 0;
+      transform-origin: center center;
+      will-change: transform;
     }
-    .steps p {
-      margin: 0;
-      color: var(--fg-muted);
-      font-size: 13px;
-    }
-
-    .gallery {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-    .shot {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      background: #0d1117;
-    }
-    .shot img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: contain;
+    .stack img {
+      max-height: 320px;
+      width: auto;
+      height: auto;
       image-rendering: pixelated;
-      background: #0d1117;
     }
-    .shot .cap {
-      padding: 8px 12px;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--fg-muted);
+    .stack canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
     }
-    .shot .cap strong {
-      display: block;
-      color: var(--fg);
-      font-weight: 600;
-      margin-bottom: 2px;
+    .zoom {
+      position: absolute;
+      left: 6px; top: 6px;
+      display: flex;
+      gap: 3px;
+      z-index: 2;
     }
+    .zoom button {
+      width: 24px; height: 24px; padding: 0;
+      background: rgba(13,17,23,.85);
+      border-color: #30363d;
+      color: #e6edf3;
+    }
+    .zoom .zl {
+      min-width: 38px; height: 24px;
+      display: grid; place-items: center;
+      font: 10.5px/1 var(--mono);
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      background: rgba(13,17,23,.75);
+    }
+    .badge {
+      position: absolute;
+      z-index: 2;
+      font: 10.5px/1.2 var(--mono);
+      color: #c9d1d9;
+      background: rgba(13,17,23,.78);
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      padding: 3px 6px;
+      pointer-events: none;
+    }
+    .badge.bl { left: 6px; bottom: 6px; }
+    .badge.br { right: 6px; top: 6px; }
 
-    .grid-2 {
+    .side { display: grid; gap: 8px; align-content: start; }
+
+    .facts {
+      padding: 8px;
       display: grid;
-      gap: 16px;
+      gap: 6px;
     }
-    @media (min-width: 800px) {
-      .grid-2 { grid-template-columns: 1fr 1fr; }
+    .row {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 6px;
+      align-items: baseline;
     }
-
-    .chart-wrap { height: 240px; position: relative; }
+    .row .k { color: var(--mute); font-size: 11px; }
+    .row .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .row .v.ok { color: var(--green); }
+    .row .v.warn { color: var(--warn); }
     .hint {
-      font-size: 12px;
-      color: var(--fg-muted);
-      margin: 0 0 12px;
+      margin: 0;
+      color: var(--mute);
+      font-size: 11.5px;
+      padding: 6px 8px;
+      background: var(--soft);
+      border-radius: 4px;
+      border: 1px solid var(--line);
     }
 
-    .md {
-      color: var(--fg);
+    .pick {
+      padding: 8px;
+      border-top: 1px solid var(--line);
+      display: none;
     }
-    .md h3 {
-      font-size: 16px;
-      margin: 0 0 8px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-muted);
+    .pick.show { display: block; }
+    .pick .ttl {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-weight: 600;
     }
-    .md ul {
-      margin: 0;
-      padding-left: 20px;
-      color: var(--fg-muted);
+    .pick .ttl span { color: var(--mute); font-weight: 500; font-family: var(--mono); font-size: 11px; }
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
     }
-    .md li { margin-bottom: 8px; }
-    .md li strong { color: var(--fg); }
+    .cell {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 5px 6px;
+    }
+    .cell b { display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .cell i { font-style: normal; color: var(--mute); font-size: 10.5px; }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 11px;
     }
     th, td {
-      text-align: left;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border-muted);
+      padding: 3px 4px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
-    th {
-      color: var(--fg-muted);
-      font-weight: 600;
-      background: var(--canvas);
-    }
-    td.mono { font-family: var(--mono); font-size: 12px; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--mute); font-weight: 600; }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 24px 0;
-      color: var(--fg-muted);
+    .empty {
+      padding: 10px 8px;
+      color: var(--mute);
       font-size: 12px;
-      background: var(--bg);
+    }
+
+    .foot {
+      text-align: center;
+      color: var(--mute);
+      font-size: 11px;
+    }
+
+    @media (max-width: 820px) {
+      .main { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); width: 100%; }
+      .map { height: 300px; }
     }
   </style>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap">
-      <div class="top-row">
-        <div class="repo">
-          <span class="owner">imvyuh</span>
-          <span class="slash">/</span>
-          <span>IITT_Campus</span>
+  <div class="page">
+    <header class="top">
+      <div class="brand">
+        <h1><span>imvyuh</span> / IITT Campus Watch</h1>
+        <p>Simple campus view from satellite photos — plants, roofs, change.</p>
+      </div>
+      <div class="metrics">
+        <div class="m"><b id="mGreen">—</b><i>Plant cover</i></div>
+        <div class="m"><b id="mHard">—</b><i>Roofs &amp; roads</i></div>
+        <div class="m"><b id="mLight">—</b><i>Light match</i></div>
+        <div class="m"><b id="mSky">—</b><i>Clear sky</i></div>
+      </div>
+    </header>
+
+    <div class="chips" aria-label="How it was made">
+      <span class="chip"><b>1</b> campus outline</span>
+      <span class="chip"><b>2</b> find clear satellite photo</span>
+      <span class="chip"><b>3</b> cut to campus only</span>
+      <span class="chip"><b>4</b> split into small patches</span>
+      <span class="chip"><b>5</b> score plants &amp; roofs/roads</span>
+    </div>
+
+    <section class="main">
+      <div class="card">
+        <div class="card-h">
+          <span>Map</span>
+          <div class="layers" id="layers">
+            <button type="button" data-v="rgb" class="on">Now</button>
+            <button type="button" data-v="older">Before</button>
+            <button type="button" data-v="ndvi">Plants</button>
+            <button type="button" data-v="ndbi">Built</button>
+            <button type="button" data-v="veg">Plant mask</button>
+            <button type="button" data-v="impervious">Built mask</button>
+            <button type="button" data-v="ndvi_change">Plant change</button>
+            <button type="button" data-v="ndbi_change">Built change</button>
+            <button type="button" data-v="shadow">Shade</button>
+            <button type="button" data-v="landcover">Classes</button>
+            <button type="button" data-v="boundaries">Patches</button>
+          </div>
         </div>
-        <span class="badge">Public</span>
-      </div>
-      <nav class="tabs">
-        <a class="active" href="#overview">Overview</a>
-        <a href="#process">Process</a>
-        <a href="#outputs">Outputs</a>
-        <a href="#metrics">Metrics</a>
-        <a href="#notes">Notes</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <h1 class="page-title">IITT satellite imagery pipeline</h1>
-    <p class="page-sub">
-      Formal work summary: AOI boundary → STAC Sentinel-2 fetch → RGB clip → SLIC segmentation.
-    </p>
-
-    <div class="stats" id="overview">
-      <div class="stat">
-        <div class="label">Scene date</div>
-        <div class="value">2026-11-20</div>
-      </div>
-      <div class="stat">
-        <div class="label">Cloud cover</div>
-        <div class="value">1.16%</div>
-      </div>
-      <div class="stat">
-        <div class="label">Superpixels</div>
-        <div class="value">251</div>
-      </div>
-      <div class="stat">
-        <div class="label">Platform</div>
-        <div class="value" style="font-size:16px">Sentinel-2C</div>
-      </div>
-    </div>
-
-    <div class="box">
-      <div class="box-header">Purpose</div>
-      <div class="box-body">
-        <p>
-          Represent a repeatable workflow for the IITT compound wall AOI:
-          convert the site boundary to GeoJSON, query the Planetary Computer STAC API
-          for the latest low-cloud Sentinel-2 L2A scene, clip RGB bands to the AOI,
-          and run SLIC superpixel segmentation for region-level analysis.
-        </p>
-        <p>
-          Scene ID:
-          <code>S2C_MSIL2A_20261120T050111_R119_T44PLA_20261120T093408</code>
-        </p>
-      </div>
-    </div>
-
-    <div class="box" id="process">
-      <div class="box-header">Process</div>
-      <div class="box-body">
-        <ol class="steps">
-          <li>
-            <div class="step-n">1</div>
-            <div>
-              <h3>Shapefile → GeoJSON</h3>
-              <p><code>IITT.zip</code> → <code>shp_to_geojson.py</code> → <code>IITT.geojson</code> (WGS84).</p>
-            </div>
-          </li>
-          <li>
-            <div class="step-n">2</div>
-            <div>
-              <h3>STAC search (latest clear scene)</h3>
-              <p>
-                Collection <code>sentinel-2-l2a</code>, bbox from AOI, cloud &lt; 30%,
-                sort by datetime descending. Script: <code>sentinel_stac_latest.py</code>.
-              </p>
-            </div>
-          </li>
-          <li>
-            <div class="step-n">3</div>
-            <div>
-              <h3>Clip bands &amp; RGB preview</h3>
-              <p>B04 / B03 / B02 clipped to polygon; percentile-stretched RGB PNG saved under <code>sentinel_latest/</code>.</p>
-            </div>
-          </li>
-          <li>
-            <div class="step-n">4</div>
-            <div>
-              <h3>SLIC segmentation</h3>
-              <p>
-                <code>n_segments=300</code>, <code>compactness=10</code>, <code>sigma=1</code>.
-                Script: <code>slic_segmentation.py</code> → <code>slic_out/</code>.
-              </p>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </div>
-
-    <div class="box" id="outputs">
-      <div class="box-header">Scene outputs</div>
-      <div class="box-body">
-        <div class="gallery">
-          <div class="shot">
-            <img src="assets/rgb.png" alt="RGB preview" />
-            <div class="cap"><strong>RGB preview</strong>B04 · B03 · B02 clipped to AOI</div>
+        <div class="map" id="map">
+          <div class="zoom">
+            <button type="button" id="zin" title="Zoom in">+</button>
+            <button type="button" id="zout" title="Zoom out">−</button>
+            <button type="button" id="zreset" title="Reset">⤢</button>
+            <div class="zl" id="zl">100%</div>
           </div>
-          <div class="shot">
-            <img src="assets/boundaries.png" alt="SLIC boundaries" />
-            <div class="cap"><strong>SLIC boundaries</strong>Red edges on RGB</div>
-          </div>
-          <div class="shot">
-            <img src="assets/labels.png" alt="Label map" />
-            <div class="cap"><strong>Label map</strong>251 segment IDs</div>
+          <div class="badge br">click · scroll · drag</div>
+          <div class="badge bl" id="caption">Now photo</div>
+          <div class="stack" id="stack">
+            <img id="img" src="assets/rgb.png" alt="Campus map" />
+            <canvas id="ov"></canvas>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="box" id="metrics">
-      <div class="box-header">Metrics</div>
-      <div class="box-body">
-        <div class="grid-2">
-          <div>
-            <p class="hint">AOI band reflectance (DN) · clipped L2A · 20 Nov 2026</p>
-            <div class="chart-wrap"><canvas id="bandChart"></canvas></div>
+      <div class="side">
+        <div class="card">
+          <div class="card-h">
+            <span>Campus facts</span>
+            <button type="button" id="clear">Clear pick</button>
           </div>
-          <div>
-            <p class="hint">Cloud filter: threshold 30% vs selected scene 1.16%</p>
-            <div class="chart-wrap"><canvas id="cloudChart"></canvas></div>
+          <div class="facts">
+            <div class="row"><span class="k">Latest photo</span><span class="v">20 Nov 2026</span></div>
+            <div class="row"><span class="k">Compare to</span><span class="v">4 Oct 2026</span></div>
+            <div class="row"><span class="k">Plant cover</span><span class="v" id="fGreen">—</span></div>
+            <div class="row"><span class="k">Roofs &amp; roads</span><span class="v" id="fHard">—</span></div>
+            <div class="row"><span class="k">Light match</span><span class="v" id="fLight">—</span></div>
+            <div class="row"><span class="k">Sky clarity</span><span class="v" id="fSky">—</span></div>
+            <p class="hint" id="tip">Tip: click a patch on the map to see local plant and built (roofs/roads) scores.</p>
+          </div>
+          <div class="empty" id="empty">No patch selected.</div>
+          <div class="pick" id="pick">
+            <div class="ttl">
+              <div id="pTitle">Patch</div>
+              <span id="pXY"></span>
+            </div>
+            <div class="grid3">
+              <div class="cell"><b id="pPlant">—</b><i>Plant score</i></div>
+              <div class="cell"><b id="pHard">—</b><i>Built score</i></div>
+              <div class="cell"><b id="pClass">—</b><i>Likely class</i></div>
+            </div>
+            <div class="grid3">
+              <div class="cell"><b id="pPlantD">—</b><i>Plant change</i></div>
+              <div class="cell"><b id="pHardD">—</b><i>Built change</i></div>
+              <div class="cell"><b id="pBright">—</b><i>Brightness</i></div>
+            </div>
+            <table>
+              <thead>
+                <tr><th>Signal</th><th>Avg</th><th>Mid</th><th>Min</th><th>Max</th></tr>
+              </thead>
+              <tbody id="pTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span>Plain meanings</span></div>
+          <div class="facts" style="padding-top:6px">
+            <div class="row"><span class="k">Plant score</span><span class="v" style="font-weight:500;color:var(--mute)">How green / leafy</span></div>
+            <div class="row"><span class="k">Built score</span><span class="v" style="font-weight:500;color:var(--mute)">Roofs, roads, concrete</span></div>
+            <div class="row"><span class="k">Built change</span><span class="v" style="font-weight:500;color:var(--mute)">More built (red) / less (blue)</span></div>
+            <div class="row"><span class="k">Patches</span><span class="v" style="font-weight:500;color:var(--mute)">Small similar areas to click</span></div>
+            <div class="row"><span class="k">Needs later</span><span class="v" style="font-weight:500;color:var(--mute)">Cars, height, heat maps</span></div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="box">
-      <div class="box-header">Band statistics table</div>
-      <div class="box-body" style="padding:0">
-        <table>
-          <thead>
-            <tr>
-              <th>Band</th>
-              <th>Mean DN</th>
-              <th>Median DN</th>
-              <th>P95 DN</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="mono">B02 (Blue)</td>
-              <td>1706.5</td>
-              <td>1574</td>
-              <td>2404</td>
-            </tr>
-            <tr>
-              <td class="mono">B03 (Green)</td>
-              <td>1987.6</td>
-              <td>1852</td>
-              <td>2702</td>
-            </tr>
-            <tr>
-              <td class="mono">B04 (Red)</td>
-              <td>1917.6</td>
-              <td>1742</td>
-              <td>2945</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="box" id="notes">
-      <div class="box-header">Working notes</div>
-      <div class="box-body md">
-        <h3>Observations</h3>
-        <ul>
-          <li>
-            <strong>Cloud filter is essential.</strong>
-            Sorting by date alone is unreliable; the 30% cloud query selected a 1.16% scene.
-          </li>
-          <li>
-            <strong>SLIC is an intermediate representation.</strong>
-            251 regions follow roofs and vegetation better than a regular grid.
-            Next useful step: NDVI / NDBI per segment, not more segments.
-          </li>
-          <li>
-            <strong>Clip to AOI for honest metrics.</strong>
-            Full-tile previews look nicer but inflate statistics with off-site pixels.
-          </li>
-        </ul>
-      </div>
-    </div>
-  </main>
-
-  <footer>
-    <div class="wrap">
-      imvyuh / IITT_Campus · data: Microsoft Planetary Computer STAC · Sentinel-2 L2A
-    </div>
-  </footer>
+    <p class="foot">Local preview · lightweight campus watch · publish when ready</p>
+  </div>
 
   <script>
-    const blue = "#0969da";
-    const green = "#1a7f37";
-    const gray = "#6e7781";
-    const orange = "#bf8700";
+    const views = {
+      rgb: { src: "assets/rgb.png", cap: "Now · true color" },
+      older: { src: "assets/rgb_older.png", cap: "Before · Oct 4 (cloudier)" },
+      ndvi: { src: "assets/ndvi.png", cap: "Plant score map" },
+      ndbi: { src: "assets/ndbi.png", cap: "Built score · roofs & roads" },
+      veg: { src: "assets/veg_mask.png", cap: "Plant cover mask" },
+      impervious: { src: "assets/impervious_mask.png", cap: "Built mask · roofs & roads" },
+      ndvi_change: { src: "assets/ndvi_change.png", cap: "Plant change · red up · blue down" },
+      ndbi_change: { src: "assets/ndbi_change.png", cap: "Built change · red up · blue down" },
+      shadow: { src: "assets/shadow_mask.png", cap: "Shade / dark areas" },
+      landcover: { src: "assets/landcover_sketch.png", cap: "Simple classes (not AI)" },
+      boundaries: { src: "assets/boundaries.png", cap: "Patches · click one" },
+    };
 
-    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
-    Chart.defaults.font.size = 12;
-    Chart.defaults.color = "#656d76";
+    const img = document.getElementById("img");
+    const ov = document.getElementById("ov");
+    const stack = document.getElementById("stack");
+    const map = document.getElementById("map");
+    const caption = document.getElementById("caption");
+    const zl = document.getElementById("zl");
+    const empty = document.getElementById("empty");
+    const pick = document.getElementById("pick");
+    const pTable = document.getElementById("pTable");
 
-    new Chart(document.getElementById("bandChart"), {
-      type: "bar",
-      data: {
-        labels: ["B02", "B03", "B04"],
-        datasets: [
-          { label: "Mean", data: [1706.5, 1987.6, 1917.6], backgroundColor: blue, borderRadius: 2 },
-          { label: "Median", data: [1574, 1852, 1742], backgroundColor: green, borderRadius: 2 },
-          { label: "P95", data: [2404, 2702, 2945], backgroundColor: orange, borderRadius: 2 },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: "bottom" } },
-        scales: {
-          x: { grid: { display: false }, title: { display: true, text: "Band" } },
-          y: {
-            beginAtZero: true,
-            title: { display: true, text: "DN" },
-            grid: { color: "#d0d7de" },
-          },
-        },
-      },
+    let data = null;
+    let selected = null;
+    let zoom = 1, panX = 0, panY = 0;
+    let dragging = false, didPan = false, start = null;
+
+    const pretty = {
+      dense_veg: "dense plants",
+      grass_sparse: "grass / thin plants",
+      impervious: "roofs & roads",
+      bare_bright: "bright bare",
+      dark_shadow: "shade / dark",
+      vegetation: "plants",
+      bright_built: "bright built",
+      dark_bare: "dark / bare",
+    };
+
+    function applyZoom() {
+      stack.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      zl.textContent = `${Math.round(zoom * 100)}%`;
+    }
+    function setZoom(n, ax, ay) {
+      const prev = zoom;
+      zoom = Math.min(8, Math.max(1, n));
+      if (zoom === 1) { panX = 0; panY = 0; }
+      else if (ax != null && prev !== zoom) {
+        const r = map.getBoundingClientRect();
+        const cx = ax - r.left - r.width / 2;
+        const cy = ay - r.top - r.height / 2;
+        panX = cx - ((cx - panX) * (zoom / prev));
+        panY = cy - ((cy - panY) * (zoom / prev));
+      }
+      applyZoom();
+    }
+
+    document.getElementById("zin").onclick = (e) => {
+      e.stopPropagation();
+      const r = map.getBoundingClientRect();
+      setZoom(zoom * 1.25, r.left + r.width / 2, r.top + r.height / 2);
+    };
+    document.getElementById("zout").onclick = (e) => {
+      e.stopPropagation();
+      const r = map.getBoundingClientRect();
+      setZoom(zoom / 1.25, r.left + r.width / 2, r.top + r.height / 2);
+    };
+    document.getElementById("zreset").onclick = (e) => {
+      e.stopPropagation();
+      zoom = 1; panX = 0; panY = 0; applyZoom();
+    };
+    map.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY);
+    }, { passive: false });
+
+    map.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".zoom")) return;
+      dragging = true; didPan = false;
+      start = { x: e.clientX, y: e.clientY, panX, panY };
+      map.classList.add("grab");
+      map.setPointerCapture(e.pointerId);
+    });
+    map.addEventListener("pointermove", (e) => {
+      if (!dragging || !start) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.hypot(dx, dy) > 3) didPan = true;
+      panX = start.panX + dx; panY = start.panY + dy; applyZoom();
+    });
+    map.addEventListener("pointerup", (e) => {
+      dragging = false; start = null; map.classList.remove("grab");
+      try { map.releasePointerCapture(e.pointerId); } catch (_) {}
     });
 
-    new Chart(document.getElementById("cloudChart"), {
-      type: "doughnut",
-      data: {
-        labels: ["Selected cloud %", "Remaining under 30% filter"],
-        datasets: [{
-          data: [1.163908, 28.836092],
-          backgroundColor: [blue, "#d0d7de"],
-          borderWidth: 0,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "65%",
-        plugins: {
-          legend: { position: "bottom" },
-          tooltip: {
-            callbacks: {
-              label: (c) => `${c.label}: ${c.parsed.toFixed(2)}%`,
-            },
-          },
-        },
-      },
+    function setView(key) {
+      const v = views[key];
+      img.src = v.src;
+      caption.textContent = selected ? `${v.cap} · patch ${selected}` : v.cap;
+      [...document.querySelectorAll("#layers button")].forEach((b) =>
+        b.classList.toggle("on", b.dataset.v === key)
+      );
+      img.onload = () => { syncOv(); drawSel(); };
+    }
+
+    function syncOv() {
+      if (!img.naturalWidth) return;
+      ov.width = img.naturalWidth;
+      ov.height = img.naturalHeight;
+    }
+
+    function pix(ev) {
+      const r = img.getBoundingClientRect();
+      return {
+        col: Math.floor(((ev.clientX - r.left) / r.width) * img.naturalWidth),
+        row: Math.floor(((ev.clientY - r.top) / r.height) * img.naturalHeight),
+      };
+    }
+
+    function labelAt(col, row) {
+      if (!data) return 0;
+      const { width: w, height: h, labels } = data;
+      if (col < 0 || row < 0 || col >= w || row >= h) return 0;
+      return labels[row * w + col] || 0;
+    }
+
+    function drawSel() {
+      const ctx = ov.getContext("2d");
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      if (!data || !selected) return;
+      const { width: w, height: h, labels } = data;
+      const id = selected;
+      const imgData = ctx.createImageData(w, h);
+      const d = imgData.data;
+      for (let i = 0; i < labels.length; i++) {
+        if (labels[i] !== id) continue;
+        const o = i * 4;
+        d[o] = 9; d[o + 1] = 105; d[o + 2] = 218; d[o + 3] = 85;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      for (let r = 0; r < h; r++) {
+        for (let c = 0; c < w; c++) {
+          if (labels[r * w + c] !== id) continue;
+          const edge =
+            c === 0 || labels[r * w + c - 1] !== id ||
+            c === w - 1 || labels[r * w + c + 1] !== id ||
+            r === 0 || labels[(r - 1) * w + c] !== id ||
+            r === h - 1 || labels[(r + 1) * w + c] !== id;
+          if (edge) {
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(c, r, 1, 1);
+          }
+        }
+      }
+    }
+
+    function fmt(v) {
+      if (v == null || Number.isNaN(v)) return "—";
+      return typeof v === "number" ? (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")) : String(v);
+    }
+
+    function showPatch(id, col, row) {
+      const st = data.stats[String(id)];
+      if (!st) return;
+      selected = id;
+      empty.style.display = "none";
+      pick.classList.add("show");
+      document.getElementById("pTitle").textContent = `Patch ${id}`;
+      document.getElementById("pXY").textContent = `${col},${row}`;
+      document.getElementById("pPlant").textContent = st.ndvi ? fmt(st.ndvi.mean) : "—";
+      document.getElementById("pHard").textContent = st.ndbi ? fmt(st.ndbi.mean) : "—";
+      document.getElementById("pClass").textContent = pretty[st.zone] || st.zone || "—";
+      document.getElementById("pPlantD").textContent = st.ndvi_delta != null ? fmt(st.ndvi_delta) : "—";
+      document.getElementById("pHardD").textContent = st.ndbi_delta != null ? fmt(st.ndbi_delta) : "—";
+      document.getElementById("pBright").textContent = fmt(st.brightness_mean || st.brightness);
+
+      const rows = [
+        ["Plant score", st.ndvi],
+        ["Built score", st.ndbi],
+        ["Near-IR", st.B08],
+        ["Red", st.B04],
+        ["Green", st.B03],
+        ["Blue", st.B02],
+      ].map(([name, x]) => {
+        if (!x) return `<tr><td>${name}</td><td colspan="4">n/a</td></tr>`;
+        return `<tr><td>${name}</td><td>${fmt(x.mean)}</td><td>${fmt(x.median)}</td><td>${fmt(x.min)}</td><td>${fmt(x.max)}</td></tr>`;
+      }).join("");
+      pTable.innerHTML = rows;
+      drawSel();
+      const on = document.querySelector("#layers button.on");
+      if (on) caption.textContent = `${views[on.dataset.v].cap} · patch ${id}`;
+    }
+
+    function clearPick() {
+      selected = null;
+      empty.style.display = "block";
+      pick.classList.remove("show");
+      drawSel();
+      const on = document.querySelector("#layers button.on");
+      if (on) caption.textContent = views[on.dataset.v].cap;
+    }
+
+    map.addEventListener("click", (ev) => {
+      if (ev.target.closest(".zoom") || didPan) { didPan = false; return; }
+      if (!data || !img.naturalWidth) return;
+      const { col, row } = pix(ev);
+      const id = labelAt(col, row);
+      if (!id) {
+        clearPick();
+        empty.textContent = "Outside campus / no data here.";
+        empty.style.display = "block";
+        return;
+      }
+      showPatch(id, col, row);
     });
+
+    document.getElementById("clear").onclick = clearPick;
+    document.querySelectorAll("#layers button").forEach((b) =>
+      b.addEventListener("click", () => setView(b.dataset.v))
+    );
+
+    Promise.all([
+      fetch("assets/region_analytics.json").then((r) => r.json()),
+      fetch("assets/monitoring_summary.json").then((r) => r.json()),
+    ]).then(([analytics, mon]) => {
+      data = analytics;
+      const v = mon.vegetation_fraction_pct || {};
+      const h = mon.impervious_fraction_pct || {};
+      const ill = mon.illumination_check || {};
+      const cloud = mon.cloud_screening || {};
+
+      document.getElementById("mGreen").textContent = v.current_2026_11_20 != null ? `${v.current_2026_11_20}%` : "—";
+      document.getElementById("mHard").textContent = h.current != null ? `${h.current}%` : "—";
+      document.getElementById("mLight").textContent = ill.brightness_ratio_cur_over_old != null
+        ? `${ill.brightness_ratio_cur_over_old}${ill.ok_for_compare ? " ok" : " !"}`
+        : "—";
+      document.getElementById("mSky").textContent = cloud.current_cloud_pct != null
+        ? `${Number(cloud.current_cloud_pct).toFixed(1)}% cloud`
+        : "—";
+
+      document.getElementById("fGreen").textContent =
+        `${v.older_2026_10_04}% → ${v.current_2026_11_20}% (${v.delta_pp >= 0 ? "+" : ""}${v.delta_pp})`;
+      document.getElementById("fHard").textContent =
+        `${h.older}% → ${h.current}% (${h.delta_pp >= 0 ? "+" : ""}${h.delta_pp})`;
+      const lightEl = document.getElementById("fLight");
+      lightEl.textContent = `${ill.brightness_ratio_cur_over_old} ${ill.ok_for_compare ? "(good)" : "(careful)"}`;
+      lightEl.className = "v " + (ill.ok_for_compare ? "ok" : "warn");
+      document.getElementById("fSky").textContent =
+        `now ${Number(cloud.current_cloud_pct).toFixed(1)}% · before ${Number(cloud.older_cloud_pct).toFixed(1)}%`;
+
+      document.getElementById("tip").textContent =
+        "Before photo was cloudier (~16%). Big plant / roofs-roads swings may partly be haze — light match is still OK.";
+
+      setView("rgb");
+      applyZoom();
+    }).catch((err) => {
+      document.getElementById("tip").textContent = "Could not load data. Use local server.";
+      console.error(err);
+      setView("rgb");
+    });
+
+    window.addEventListener("resize", () => { syncOv(); drawSel(); });
   </script>
 </body>
 </html>
