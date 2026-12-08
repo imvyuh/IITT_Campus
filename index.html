@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en" data-color-mode="light" data-light-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IITT Satellite Pipeline</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --canvas: #f6f8fa;
+      --border: #d0d7de;
+      --border-muted: #d8dee4;
+      --fg: #1f2328;
+      --fg-muted: #656d76;
+      --accent: #0969da;
+      --success: #1a7f37;
+      --danger: #cf222e;
+      --neutral: #6e7781;
+      --radius: 6px;
+      --max: 1012px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--fg);
+      background: var(--canvas);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { max-width: 100%; display: block; }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(175, 184, 193, 0.2);
+      padding: 0.1em 0.4em;
+      border-radius: 6px;
+    }
+
+    .wrap {
+      width: min(100% - 32px, var(--max));
+      margin: 0 auto;
+    }
+
+    header.top {
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .repo {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .repo .owner { color: var(--accent); font-weight: 400; }
+    .repo .slash { color: var(--fg-muted); font-weight: 400; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 7px;
+      height: 20px;
+      border: 1px solid var(--border);
+      border-radius: 2em;
+      font-size: 12px;
+      color: var(--fg-muted);
+      background: var(--bg);
+    }
+    nav.tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    nav.tabs a {
+      color: var(--fg);
+      padding: 8px 12px;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    nav.tabs a:hover { border-bottom-color: var(--border-muted); text-decoration: none; }
+    nav.tabs a.active {
+      font-weight: 600;
+      border-bottom-color: #fd8c73;
+    }
+
+    main { padding: 24px 0 48px; }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .page-sub {
+      color: var(--fg-muted);
+      margin: 0 0 24px;
+    }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+    .box-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--canvas);
+      border-radius: var(--radius) var(--radius) 0 0;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .box-body { padding: 16px; }
+    .box-body p { margin: 0 0 12px; }
+    .box-body p:last-child { margin-bottom: 0; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+    .stat .label {
+      font-size: 12px;
+      color: var(--fg-muted);
+      margin-bottom: 4px;
+    }
+    .stat .value {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Process as simple numbered list / GitHub-like timeline */
+    .steps { list-style: none; margin: 0; padding: 0; }
+    .steps li {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-muted);
+    }
+    .steps li:last-child { border-bottom: 0; padding-bottom: 0; }
+    .steps li:first-child { padding-top: 0; }
+    .step-n {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg-muted);
+      background: var(--canvas);
+    }
+    .steps h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .steps p {
+      margin: 0;
+      color: var(--fg-muted);
+      font-size: 13px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .shot {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #0d1117;
+    }
+    .shot img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      image-rendering: pixelated;
+      background: #0d1117;
+    }
+    .shot .cap {
+      padding: 8px 12px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+    .shot .cap strong {
+      display: block;
+      color: var(--fg);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      gap: 16px;
+    }
+    @media (min-width: 800px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .chart-wrap { height: 240px; position: relative; }
+    .hint {
+      font-size: 12px;
+      color: var(--fg-muted);
+      margin: 0 0 12px;
+    }
+
+    .md {
+      color: var(--fg);
+    }
+    .md h3 {
+      font-size: 16px;
+      margin: 0 0 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-muted);
+    }
+    .md ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--fg-muted);
+    }
+    .md li { margin-bottom: 8px; }
+    .md li strong { color: var(--fg); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-muted);
+    }
+    th {
+      color: var(--fg-muted);
+      font-weight: 600;
+      background: var(--canvas);
+    }
+    td.mono { font-family: var(--mono); font-size: 12px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      color: var(--fg-muted);
+      font-size: 12px;
+      background: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="top-row">
+        <div class="repo">
+          <span class="owner">imvyuh</span>
+          <span class="slash">/</span>
+          <span>IITT_Campus</span>
+        </div>
+        <span class="badge">Public</span>
+      </div>
+      <nav class="tabs">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#process">Process</a>
+        <a href="#outputs">Outputs</a>
+        <a href="#metrics">Metrics</a>
+        <a href="#notes">Notes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1 class="page-title">IITT satellite imagery pipeline</h1>
+    <p class="page-sub">
+      Formal work summary: AOI boundary → STAC Sentinel-2 fetch → RGB clip → SLIC segmentation.
+    </p>
+
+    <div class="stats" id="overview">
+      <div class="stat">
+        <div class="label">Scene date</div>
+        <div class="value">2026-11-20</div>
+      </div>
+      <div class="stat">
+        <div class="label">Cloud cover</div>
+        <div class="value">1.16%</div>
+      </div>
+      <div class="stat">
+        <div class="label">Superpixels</div>
+        <div class="value">251</div>
+      </div>
+      <div class="stat">
+        <div class="label">Platform</div>
+        <div class="value" style="font-size:16px">Sentinel-2C</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-header">Purpose</div>
+      <div class="box-body">
+        <p>
+          Represent a repeatable workflow for the IITT compound wall AOI:
+          convert the site boundary to GeoJSON, query the Planetary Computer STAC API
+          for the latest low-cloud Sentinel-2 L2A scene, clip RGB bands to the AOI,
+          and run SLIC superpixel segmentation for region-level analysis.
+        </p>
+        <p>
+          Scene ID:
+          <code>S2C_MSIL2A_20261120T050111_R119_T44PLA_20261120T093408</code>
+        </p>
+      </div>
+    </div>
+
+    <div class="box" id="process">
+      <div class="box-header">Process</div>
+      <div class="box-body">
+        <ol class="steps">
+          <li>
+            <div class="step-n">1</div>
+            <div>
+              <h3>Shapefile → GeoJSON</h3>
+              <p><code>IITT.zip</code> → <code>shp_to_geojson.py</code> → <code>IITT.geojson</code> (WGS84).</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-n">2</div>
+            <div>
+              <h3>STAC search (latest clear scene)</h3>
+              <p>
+                Collection <code>sentinel-2-l2a</code>, bbox from AOI, cloud &lt; 30%,
+                sort by datetime descending. Script: <code>sentinel_stac_latest.py</code>.
+              </p>
+            </div>
+          </li>
+          <li>
+            <div class="step-n">3</div>
+            <div>
+              <h3>Clip bands &amp; RGB preview</h3>
+              <p>B04 / B03 / B02 clipped to polygon; percentile-stretched RGB PNG saved under <code>sentinel_latest/</code>.</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-n">4</div>
+            <div>
+              <h3>SLIC segmentation</h3>
+              <p>
+                <code>n_segments=300</code>, <code>compactness=10</code>, <code>sigma=1</code>.
+                Script: <code>slic_segmentation.py</code> → <code>slic_out/</code>.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="box" id="outputs">
+      <div class="box-header">Scene outputs</div>
+      <div class="box-body">
+        <div class="gallery">
+          <div class="shot">
+            <img src="assets/rgb.png" alt="RGB preview" />
+            <div class="cap"><strong>RGB preview</strong>B04 · B03 · B02 clipped to AOI</div>
+          </div>
+          <div class="shot">
+            <img src="assets/boundaries.png" alt="SLIC boundaries" />
+            <div class="cap"><strong>SLIC boundaries</strong>Red edges on RGB</div>
+          </div>
+          <div class="shot">
+            <img src="assets/labels.png" alt="Label map" />
+            <div class="cap"><strong>Label map</strong>251 segment IDs</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box" id="metrics">
+      <div class="box-header">Metrics</div>
+      <div class="box-body">
+        <div class="grid-2">
+          <div>
+            <p class="hint">AOI band reflectance (DN) · clipped L2A · 20 Nov 2026</p>
+            <div class="chart-wrap"><canvas id="bandChart"></canvas></div>
+          </div>
+          <div>
+            <p class="hint">Cloud filter: threshold 30% vs selected scene 1.16%</p>
+            <div class="chart-wrap"><canvas id="cloudChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-header">Band statistics table</div>
+      <div class="box-body" style="padding:0">
+        <table>
+          <thead>
+            <tr>
+              <th>Band</th>
+              <th>Mean DN</th>
+              <th>Median DN</th>
+              <th>P95 DN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">B02 (Blue)</td>
+              <td>1706.5</td>
+              <td>1574</td>
+              <td>2404</td>
+            </tr>
+            <tr>
+              <td class="mono">B03 (Green)</td>
+              <td>1987.6</td>
+              <td>1852</td>
+              <td>2702</td>
+            </tr>
+            <tr>
+              <td class="mono">B04 (Red)</td>
+              <td>1917.6</td>
+              <td>1742</td>
+              <td>2945</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box" id="notes">
+      <div class="box-header">Working notes</div>
+      <div class="box-body md">
+        <h3>Observations</h3>
+        <ul>
+          <li>
+            <strong>Cloud filter is essential.</strong>
+            Sorting by date alone is unreliable; the 30% cloud query selected a 1.16% scene.
+          </li>
+          <li>
+            <strong>SLIC is an intermediate representation.</strong>
+            251 regions follow roofs and vegetation better than a regular grid.
+            Next useful step: NDVI / NDBI per segment, not more segments.
+          </li>
+          <li>
+            <strong>Clip to AOI for honest metrics.</strong>
+            Full-tile previews look nicer but inflate statistics with off-site pixels.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      imvyuh / IITT_Campus · data: Microsoft Planetary Computer STAC · Sentinel-2 L2A
+    </div>
+  </footer>
+
+  <script>
+    const blue = "#0969da";
+    const green = "#1a7f37";
+    const gray = "#6e7781";
+    const orange = "#bf8700";
+
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = "#656d76";
+
+    new Chart(document.getElementById("bandChart"), {
+      type: "bar",
+      data: {
+        labels: ["B02", "B03", "B04"],
+        datasets: [
+          { label: "Mean", data: [1706.5, 1987.6, 1917.6], backgroundColor: blue, borderRadius: 2 },
+          { label: "Median", data: [1574, 1852, 1742], backgroundColor: green, borderRadius: 2 },
+          { label: "P95", data: [2404, 2702, 2945], backgroundColor: orange, borderRadius: 2 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" } },
+        scales: {
+          x: { grid: { display: false }, title: { display: true, text: "Band" } },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: "DN" },
+            grid: { color: "#d0d7de" },
+          },
+        },
+      },
+    });
+
+    new Chart(document.getElementById("cloudChart"), {
+      type: "doughnut",
+      data: {
+        labels: ["Selected cloud %", "Remaining under 30% filter"],
+        datasets: [{
+          data: [1.163908, 28.836092],
+          backgroundColor: [blue, "#d0d7de"],
+          borderWidth: 0,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "65%",
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: {
+            callbacks: {
+              label: (c) => `${c.label}: ${c.parsed.toFixed(2)}%`,
+            },
+          },
+        },
+      },
+    });
+  </script>
+</body>
+</html>
