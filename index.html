@@ -197,6 +197,54 @@
     .tag.bl { left: 8px; bottom: 8px; }
     .tag.br { right: 8px; top: 8px; }
 
+    .legend {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 2;
+      min-width: 160px;
+      max-width: 220px;
+      background: rgba(13,17,23,.9);
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 8px 9px;
+      color: #e6edf3;
+      font-size: 11.5px;
+      pointer-events: none;
+    }
+    .legend .lt {
+      font-weight: 650;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .legend .item {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      gap: 7px;
+      align-items: center;
+      margin: 3px 0;
+      color: #c9d1d9;
+    }
+    .legend i.sw {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: block;
+      border: 1px solid rgba(255,255,255,.2);
+    }
+    .legend .bar {
+      height: 10px;
+      border-radius: 999px;
+      margin: 4px 0 2px;
+      border: 1px solid rgba(255,255,255,.15);
+    }
+    .legend .ends {
+      display: flex;
+      justify-content: space-between;
+      color: #8b949e;
+      font-size: 10.5px;
+    }
+
     .side { display: grid; gap: 8px; align-content: start; }
     .side .card { min-height: 0; }
 
@@ -343,6 +391,7 @@
           </div>
           <div class="tag br">click patch · scroll zoom · drag</div>
           <div class="tag bl" id="caption">Patches · simple red lines</div>
+          <div class="legend" id="legend" aria-label="Map legend"></div>
           <div class="stack" id="stack">
             <img id="img" src="assets/boundaries.png" alt="Campus patches" />
             <canvas id="ov"></canvas>
@@ -392,12 +441,9 @@
         </div>
 
         <div class="card">
-          <div class="bar"><strong>Meanings</strong></div>
-          <div class="help">
-            <div><b>Plant score</b> — how green / leafy</div>
-            <div><b>Built score</b> — roofs, roads, concrete</div>
-            <div><b>Red lines</b> — patch borders (campus only)</div>
-            <div><b>Plant / Built change</b> — red = up, blue = down</div>
+          <div class="bar"><strong>Legend guide</strong></div>
+          <div class="help" id="legendGuide">
+            Switch map layers to see the matching color legend on the map.
           </div>
         </div>
       </div>
@@ -408,14 +454,102 @@
 
   <script>
     const views = {
-      boundaries: { src: "assets/boundaries.png", cap: "Patches · simple red lines" },
-      rgb: { src: "assets/rgb.png", cap: "Now · true color" },
-      older: { src: "assets/rgb_older.png", cap: "Before · Oct 4 (cloudier)" },
-      ndvi: { src: "assets/ndvi.png", cap: "Plant score map" },
-      ndbi: { src: "assets/ndbi.png", cap: "Built score · roofs & roads" },
-      ndvi_change: { src: "assets/ndvi_change.png", cap: "Plant change · red up · blue down" },
-      ndbi_change: { src: "assets/ndbi_change.png", cap: "Built change · red up · blue down" },
-      landcover: { src: "assets/landcover_sketch.png", cap: "Simple classes" },
+      boundaries: {
+        src: "assets/boundaries.png",
+        cap: "Patches · simple red lines",
+        legend: {
+          title: "Patches",
+          items: [
+            { color: "#dc143c", label: "Red line = patch border" },
+            { color: "#1f6feb", label: "Click inside a patch to fetch scores" },
+          ],
+          guide: "Red lines divide similar campus areas. Black = outside campus.",
+        },
+      },
+      rgb: {
+        src: "assets/rgb.png",
+        cap: "Now · true color",
+        legend: {
+          title: "True color (Now)",
+          items: [
+            { color: "#2ea043", label: "Green ≈ plants" },
+            { color: "#c9d1d9", label: "Grey / bright ≈ buildings, roads" },
+            { color: "#21262d", label: "Dark ≈ shade / water-like" },
+          ],
+          guide: "Natural-looking satellite photo from 20 Nov 2026.",
+        },
+      },
+      older: {
+        src: "assets/rgb_older.png",
+        cap: "Before · Oct 4 (cloudier)",
+        legend: {
+          title: "True color (Before)",
+          items: [
+            { color: "#2ea043", label: "Green ≈ plants" },
+            { color: "#d2a8ff", label: "Haze / cloud may mute colors" },
+          ],
+          guide: "Earlier photo (4 Oct 2026). Cloudier — compare carefully.",
+        },
+      },
+      ndvi: {
+        src: "assets/ndvi.png",
+        cap: "Plant score map",
+        legend: {
+          title: "Plant score",
+          gradient: "linear-gradient(90deg,#8B4513,#c9a227,#2ea043)",
+          low: "Low (bare)",
+          high: "High (leafy)",
+          guide: "Brown = little plant cover. Green = denser plants.",
+        },
+      },
+      ndbi: {
+        src: "assets/ndbi.png",
+        cap: "Built score · roofs & roads",
+        legend: {
+          title: "Built score",
+          gradient: "linear-gradient(90deg,#1f6feb,#a371f7,#ff7b72)",
+          low: "Low (soft ground)",
+          high: "High (roofs/roads)",
+          guide: "Blue-ish = less built. Magenta/red = more roofs & roads.",
+        },
+      },
+      ndvi_change: {
+        src: "assets/ndvi_change.png",
+        cap: "Plant change · red up · blue down",
+        legend: {
+          title: "Plant change",
+          gradient: "linear-gradient(90deg,#1f6feb,#30363d,#ff7b72)",
+          low: "Less green",
+          high: "More green",
+          guide: "Blue = plants decreased. Red = plants increased (Oct → Nov).",
+        },
+      },
+      ndbi_change: {
+        src: "assets/ndbi_change.png",
+        cap: "Built change · red up · blue down",
+        legend: {
+          title: "Built change",
+          gradient: "linear-gradient(90deg,#1f6feb,#30363d,#ff7b72)",
+          low: "Less built",
+          high: "More built",
+          guide: "Blue = less roofs/roads signal. Red = more (Oct → Nov).",
+        },
+      },
+      landcover: {
+        src: "assets/landcover_sketch.png",
+        cap: "Simple classes",
+        legend: {
+          title: "Classes (simple)",
+          items: [
+            { color: "#147828", label: "Dense plants" },
+            { color: "#78b43c", label: "Grass / thin plants" },
+            { color: "#b44632", label: "Roofs & roads" },
+            { color: "#c8b478", label: "Bright bare ground" },
+            { color: "#465064", label: "Shade / dark" },
+          ],
+          guide: "Rule-based sketch from plant & built scores — not AI.",
+        },
+      },
     };
 
     const img = document.getElementById("img");
@@ -423,6 +557,8 @@
     const stack = document.getElementById("stack");
     const map = document.getElementById("map");
     const caption = document.getElementById("caption");
+    const legendEl = document.getElementById("legend");
+    const legendGuide = document.getElementById("legendGuide");
     const zl = document.getElementById("zl");
     const empty = document.getElementById("empty");
     const pick = document.getElementById("pick");
@@ -500,10 +636,31 @@
       try { map.releasePointerCapture(e.pointerId); } catch (_) {}
     });
 
+    function renderLegend(key) {
+      const L = views[key]?.legend;
+      if (!L) {
+        legendEl.innerHTML = "";
+        return;
+      }
+      let body = `<div class="lt">${L.title}</div>`;
+      if (L.gradient) {
+        body += `<div class="bar" style="background:${L.gradient}"></div>
+          <div class="ends"><span>${L.low}</span><span>${L.high}</span></div>`;
+      }
+      if (L.items) {
+        body += L.items.map((it) =>
+          `<div class="item"><i class="sw" style="background:${it.color}"></i><span>${it.label}</span></div>`
+        ).join("");
+      }
+      legendEl.innerHTML = body;
+      legendGuide.innerHTML = L.guide || "";
+    }
+
     function setView(key) {
       const v = views[key];
       img.src = v.src;
       caption.textContent = selected ? `${v.cap} · patch ${selected}` : v.cap;
+      renderLegend(key);
       [...document.querySelectorAll("#layers button")].forEach((b) =>
         b.classList.toggle("on", b.dataset.v === key)
       );
