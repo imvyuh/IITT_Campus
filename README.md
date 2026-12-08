@@ -1,5 +1,7 @@
 ﻿# IITT Campus Watch
 
+**iittnif-deeptech** · [github.com/iittnif](https://github.com/iittnif)
+
 Lightweight campus view from Sentinel-2: plants, roofs & roads, change.
 
 **Live:** https://imvyuh.github.io/IITT_Campus/
@@ -11,6 +13,7 @@ Lightweight campus view from Sentinel-2: plants, roofs & roads, change.
 - Built change / plant change maps
 
 ## Local scripts
+
 ```bash
 python shp_to_geojson.py
 python sentinel_stac_latest.py
